@@ -81,7 +81,8 @@ class BudgedService
         $start = (int) request()->input('start', 0);
         $length = (int) request()->input('length', 10);
         $query->skip($start)->take($length);
-        $recordsFiltered = $filteredQuery->count();
+        // count() on a grouped query returns the first group's row count, so count the periods via a subquery
+        $recordsFiltered = DB::query()->fromSub($filteredQuery, 'periods')->count();
         $query->orderBy('bp.period_start_date', 'DESC');
         $data = $query->get();
 
