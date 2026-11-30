@@ -254,9 +254,10 @@ class HomeController extends Controller
             })->values()->toArray();
 
             // Default to period covering the selected filter month, else first
-            $defaultPeriod = $periods->first(function ($p) use ($dateFrom, $dateTo) {
+            $coveringPeriod = $periods->first(function ($p) use ($dateFrom, $dateTo) {
                 return $p->period_start_date <= $dateTo && $p->period_end_date >= $dateFrom;
-            }) ?? $periods->first();
+            });
+            $defaultPeriod = $coveringPeriod ?? $periods->first();
             $selectedId = $req->input($paramKey, $defaultPeriod->id ?? null);
             $data = null;
 
@@ -293,11 +294,23 @@ class HomeController extends Controller
                 'options' => $options,
                 'selectedId' => $selectedId,
                 'data' => $data,
+                'coversMonth' => $coveringPeriod !== null,
             ];
         };
 
         $budgetOwner = $buildBudgetData('owner');
         $budgetKingdom = $buildBudgetData('kingdom');
+
+        // Targets the chosen month still lacks, shown as a notice under the Periode filter
+        $missingSetup = [];
+        if (! $allCycles->contains(fn ($c) => $c->start_date <= $dateTo && $c->end_date >= $dateFrom)) {
+            $missingSetup[] = ['label' => 'Target Keuntungan', 'permission' => 'revenue_split.create', 'url' => route('master_data.revenue_split.add')];
+        }
+        foreach (['Owner' => $budgetOwner, 'Kingdom' => $budgetKingdom] as $name => $budget) {
+            if (! $budget['coversMonth']) {
+                $missingSetup[] = ['label' => 'Anggaran '.$name, 'permission' => 'budget.create', 'url' => route('master_data.budged.add')];
+            }
+        }
 
         // Add expense totals to activeRevenueSplit for Rincian cards
         if ($activeRevenueSplit) {
@@ -342,7 +355,7 @@ class HomeController extends Controller
             'budgetOwner', 'budgetKingdom',
             'warehouseOptions', 'warehouseStock',
             'filterMonth', 'dateFrom', 'dateTo',
-            'selectedCycleId', 'selectedWarehouseId'
+            'selectedCycleId', 'selectedWarehouseId', 'missingSetup'
         ));
     }
 
