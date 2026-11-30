@@ -2,9 +2,9 @@
 
 namespace App\Domains\RevenueSplit\Services;
 
-use App\Enums\GeneralStatuses;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RevenueSplitService
 {
@@ -27,6 +27,30 @@ class RevenueSplitService
             'created_at' => now(),
             'created_by' => Auth::id(),
         ]);
+    }
+
+    /**
+     * Two cycles of the same company may not share a day: the dashboard and the sales figures
+     * pick a cycle by its dates, so an overlap makes them depend on creation order.
+     * ponytail: read-then-write, so two saves at the same instant could both pass; add a lock if that ever happens.
+     */
+    public function assertNoCycleOverlap(string $startDate, string $endDate, ?int $excludeId = null): void
+    {
+        $overlap = DB::table($this->table_name)
+            ->where('company_code', session('user_company_code'))
+            ->where('start_date', '<=', $endDate)
+            ->where('end_date', '>=', $startDate)
+            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
+            ->orderBy('start_date')
+            ->first();
+
+        if ($overlap) {
+            throw ValidationException::withMessages([
+                'start_date' => 'Tanggal cycle tumpang tindih dengan cycle "'.$overlap->cycle_name.'" ('
+                    .date('d/m/Y', strtotime($overlap->start_date)).' - '.date('d/m/Y', strtotime($overlap->end_date))
+                    .'). Ubah tanggalnya atau edit cycle tersebut.',
+            ]);
+        }
     }
 
     public function update(int $id, array $data): int
@@ -85,7 +109,7 @@ class RevenueSplitService
             $dates = explode(' - ', $periode);
             if (count($dates) == 2) {
                 $query->where('t.start_date', '>=', $dates[0])
-                      ->where('t.end_date', '<=', $dates[1]);
+                    ->where('t.end_date', '<=', $dates[1]);
             }
         }
 
@@ -95,7 +119,7 @@ class RevenueSplitService
         }
 
         $query->where('t.company_code', session('user_company_code'));
-        
+
         $draw = (int) request()->input('draw', 1);
         $recordsTotal = DB::table($this->table_name)->where('company_code', session('user_company_code'))->count();
         $filteredQuery = clone $query;

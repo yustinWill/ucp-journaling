@@ -12,6 +12,7 @@ class CreateRevenueSplitAction
     public function execute(array $data)
     {
         return DB::transaction(function () use ($data) {
+            app(RevenueSplitService::class)->assertNoCycleOverlap($data['start_date'], $data['end_date']);
             $id = app(RevenueSplitService::class)->create($data);
             $log_data = [
                 'action_type' => ActionTypes::CREATE,
