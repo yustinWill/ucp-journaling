@@ -107,6 +107,7 @@
                         },
                         {
                             data: 'packing_number',
+                            className: 'text-nowrap',
                             render: function(data, type, row) {
                                 // Split multiple packing numbers by comma
                                 const packingNumbers = data ? data.split(', ') : [];

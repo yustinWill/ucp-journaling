@@ -249,6 +249,7 @@
                         },
                         {
                             data: 'delivery_number',
+                            className: 'text-nowrap',
                             render: function(data, type, row) {
                                 const detailUrl = "{{ route('main_transaction.sales_delivery.detail', ':id') }}".replace(':id', row.id);
                                 return `<a href="${detailUrl}" class="text-primary fw-bold">${data}</a>`;
@@ -256,6 +257,7 @@
                         },
                         {
                             data: 'sales_order_number',
+                            className: 'text-nowrap',
                             render: function(data, type, row) {
                                 if (!data) return '-';
                                 if (canRead) {

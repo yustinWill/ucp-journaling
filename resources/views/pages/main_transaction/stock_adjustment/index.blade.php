@@ -341,6 +341,7 @@
                         },
                         {
                             data: 'reference_number',
+                            className: 'text-nowrap',
                             responsivePriority: 3,
                             render: function(data, type, row, meta) {
                                 if (!data) {

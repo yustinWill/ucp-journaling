@@ -258,7 +258,7 @@
                     { targets: 7, width: '15%', className: 'text-center', orderable: false, searchable: false }
                 ],
                 columns: [
-                    { data: 'transaction_no', name: 'transaction_no' },
+                    { data: 'transaction_no', className: 'text-nowrap', name: 'transaction_no' },
                     { data: 'period', name: 'period' },
                     { data: 'settlement_date', name: 'settlement_date' },
                     { data: 'total_production_qty', name: 'total_production_qty' },

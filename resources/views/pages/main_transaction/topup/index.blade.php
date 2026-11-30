@@ -134,6 +134,7 @@
                     // },
                     {
                         data: 'topup_number',
+                        className: 'text-nowrap',
                         render: function(data, type, row) {
                             const detailUrl = "{{ route('main_transaction.topup.detail', ':id') }}".replace(':id', row.id);
                             return `<a href="${detailUrl}" class="fw-semibold text-primary">${data}</a>`;
