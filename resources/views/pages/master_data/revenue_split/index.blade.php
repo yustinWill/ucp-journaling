@@ -53,7 +53,7 @@
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg-3">
                                     <label class="form-label">Periode:</label>
-                                    <input type="text" class="form-control" id="periode-filter" placeholder="Cari Berdasarkan Periode">
+                                    <input type="text" class="form-control" id="periode-filter" placeholder="Pilih rentang tanggal" autocomplete="off">
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg-3">
                                     <label class="form-label">Total Minimal:</label>
@@ -277,6 +277,20 @@
                     ordering: false
                 });
             }
+
+            // Periode: a date range (the list shows cycles that fall fully inside it), empty until one is picked.
+            // The server reads "yyyy-mm-dd - yyyy-mm-dd".
+            $('#periode-filter').daterangepicker({
+                autoUpdateInput: false,
+                opens: isRtl ? 'left' : 'right',
+                locale: { format: 'YYYY-MM-DD', cancelLabel: 'Bersihkan' }
+            });
+            $('#periode-filter').on('apply.daterangepicker', function(ev, picker) {
+                $(this).val(picker.startDate.format('YYYY-MM-DD') + ' - ' + picker.endDate.format('YYYY-MM-DD')).trigger('change');
+            });
+            $('#periode-filter').on('cancel.daterangepicker', function() {
+                $(this).val('').trigger('change');
+            });
 
             let searchTimeout;
             $('#status-filter, #cycle-name-filter, #periode-filter, #total-minimal-filter').on('keyup change',
