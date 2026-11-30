@@ -144,7 +144,7 @@ class RevenueSplitController extends Controller
         try {
             $validated = $request->validate([
                 'id' => 'required|exists:m_revenue_splits,id',
-                'cycle_name' => 'required|string|max:255',
+                'cycle_name' => ['required', 'string', 'max:255', Rule::unique('m_revenue_splits', 'cycle_name')->ignore($request->id)],
                 'description' => 'nullable|string',
                 'start_date' => 'required|date',
                 'end_date' => 'required|date|after:start_date',
