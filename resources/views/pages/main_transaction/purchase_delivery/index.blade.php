@@ -178,6 +178,7 @@
                         },
                         {
                             data: 'reference_no',
+                            className: 'text-nowrap',
                             width: '140px',
                             render: function(data, type, row) {
                                 if (!data) return '-';
@@ -194,6 +195,7 @@
                         },
                         {
                             data: 'delivery_number',
+                            className: 'text-nowrap',
                             render: function(data, type, row) {
                                 return data || '-';
                             }
@@ -217,6 +219,7 @@
                         },
                         {
                             data: 'po_reference',
+                            className: 'text-nowrap',
                             responsivePriority: 10002,
                             render: function(data, type, row) {
                                 if (!data) return '-';
