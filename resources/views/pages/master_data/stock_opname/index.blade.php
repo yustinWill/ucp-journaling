@@ -187,6 +187,7 @@
                         },
                         {
                             data: 'transaction_date',
+                            className: 'text-nowrap',
                         },
                         {
                             data: 'warehouse_name',
