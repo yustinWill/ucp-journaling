@@ -117,6 +117,7 @@
                         },
                         {
                             data: 'transaction_code',
+                            className: 'text-nowrap',
 
                             render: function(data, type, row) {
                                 return data; // Non-clickable as per standard
@@ -136,6 +137,7 @@
                         },
                         {
                             data: 'source_invoice_code',
+                            className: 'text-nowrap',
                         },
                         {
                             data: 'grand_total',

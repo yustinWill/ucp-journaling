@@ -176,6 +176,7 @@
                     },
                     {
                         data: 'transaction_code',
+                        className: 'text-nowrap',
                         render: function(data, type) {
                             if (type !== 'display') return data;
                             return `<span class="fw-semibold text-primary">${escapeHtml(data)}</span>`;

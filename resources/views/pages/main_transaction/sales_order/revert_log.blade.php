@@ -110,6 +110,7 @@
                     },
                     {
                         data: 'transaction_code',
+                        className: 'text-nowrap',
                         render: data => `<span class="fw-semibold">${escapeHtml(data)}</span>`
                     },
                     {

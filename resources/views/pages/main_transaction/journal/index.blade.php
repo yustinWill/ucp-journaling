@@ -148,7 +148,8 @@
                             className: 'text-nowrap',
                         },
                         {
-                            data: 'reference_no'
+                            data: 'reference_no',
+                            className: 'text-nowrap',
                         },
                         {
                             data: 'description'

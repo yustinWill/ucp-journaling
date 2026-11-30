@@ -170,6 +170,7 @@
                         },
                         {
                             data: 'production_number',
+                            className: 'text-nowrap',
                             render: function(data, type, row) {
                                 @can('production.view')
                                     const detailUrl =

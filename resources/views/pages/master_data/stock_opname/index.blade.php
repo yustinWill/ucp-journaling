@@ -184,6 +184,7 @@
                     },
                     columns: [{
                             data: 'stock_opname_no',
+                            className: 'text-nowrap',
                         },
                         {
                             data: 'transaction_date',

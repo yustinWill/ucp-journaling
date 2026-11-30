@@ -195,6 +195,7 @@
                         },
                         {
                             data: 'invoice_number',
+                            className: 'text-nowrap',
                             width: '150px',
                             responsivePriority: 1,
                             render: function(data, type, row) {
@@ -229,6 +230,7 @@
                         },
                         {
                             data: 'po_reference',
+                            className: 'text-nowrap',
                             responsivePriority: 10002,
                             render: function(data, type, row) {
                                 if (!data) return '-';
