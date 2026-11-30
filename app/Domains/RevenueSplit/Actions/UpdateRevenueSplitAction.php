@@ -14,6 +14,7 @@ class UpdateRevenueSplitAction
         $old_data = app(RevenueSplitService::class)->findOne($id);
 
         return DB::transaction(function () use ($id, $data, $old_data) {
+            app(RevenueSplitService::class)->assertNoCycleOverlap($data['start_date'], $data['end_date'], $id);
             app(RevenueSplitService::class)->update($id, $data);
             $log_data = [
                 'action_type' => ActionTypes::UPDATE,
