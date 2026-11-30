@@ -29,13 +29,23 @@
                 </div>
             </div>
 
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="full-month-toggle">
+                <label class="form-check-label" for="full-month-toggle">Satu bulan penuh</label>
+            </div>
+
             <div class="row g-3 mb-4">
-                <div class="col-md-6">
+                <div class="col-md-6 d-none" id="period-month-col">
+                    <label class="form-label">Bulan <span style="color: red;">*</span></label>
+                    <input type="month" class="form-control" id="period-month" placeholder="yyyy-mm" />
+                    <small class="text-muted" id="period-month-hint"></small>
+                </div>
+                <div class="col-md-6 period-date-col">
                     <label class="form-label">Tanggal Mulai <span style="color: red;">*</span></label>
                     <input type="date" class="form-control" id="start-date" name="start_date" 
                         value="{{ $revenueSplt->start_date }}" required />
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-6 period-date-col">
                     <label class="form-label">Tanggal Selesai <span style="color: red;">*</span></label>
                     <input type="date" class="form-control" id="end-date" name="end_date" 
                         value="{{ $revenueSplt->end_date }}" required />
@@ -170,6 +180,44 @@
                 
                 $('#total-target-display').text('Rp ' + total.toLocaleString('id-ID'));
             }
+
+            // "Satu bulan penuh": pick a month and its first and last day fill the two date fields,
+            // which are what gets saved, so the toggle changes only how the dates are entered.
+            function applyFullMonth() {
+                const month = $('#period-month').val();
+                if (!/^\d{4}-\d{2}$/.test(month)) {
+                    $('#period-month-hint').text('');
+                    return;
+                }
+                const [year, monthNumber] = month.split('-').map(Number);
+                const start = `${month}-01`;
+                const end = `${month}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}`;
+                $('#start-date').val(start);
+                $('#end-date').val(end);
+                $('#period-month-hint').text(`${start.split('-').reverse().join('/')} s/d ${end.split('-').reverse().join('/')}`);
+            }
+
+            $('#full-month-toggle').on('change', function() {
+                $('#period-month-col').toggleClass('d-none', !this.checked);
+                $('.period-date-col').toggleClass('d-none', this.checked);
+                $('#period-month').prop('required', this.checked);
+                if (this.checked) {
+                    const start = $('#start-date').val();
+                    if (/^\d{4}-\d{2}/.test(start)) $('#period-month').val(start.slice(0, 7));
+                    applyFullMonth();
+                }
+            });
+            $('#period-month').on('input change', applyFullMonth);
+
+            // Open in full-month mode only if the saved period already is one whole calendar month
+            (function() {
+                const start = $('#start-date').val();
+                const end = $('#end-date').val();
+                if (!/^\d{4}-\d{2}-01$/.test(start)) return;
+                const [year, monthNumber] = start.split('-').map(Number);
+                const lastDay = `${start.slice(0, 7)}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}`;
+                if (end === lastDay) $('#full-month-toggle').prop('checked', true).trigger('change');
+            })();
 
             // Form validation and submission
             $('#revenue-split-form').on('submit', function(e) {
