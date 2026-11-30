@@ -21,6 +21,22 @@
                     </div>
                 </div>
             </div>
+            @if (count($missingSetup))
+                <div class="alert alert-warning d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
+                    <i class="icon-base ti tabler-alert-triangle mt-1"></i>
+                    <div>
+                        Periode {{ \Carbon\Carbon::parse($dateFrom)->locale('id')->translatedFormat('F Y') }} belum diatur:
+                        @foreach ($missingSetup as $item)
+                            @can($item['permission'])
+                                <a href="{{ $item['url'] }}" class="fw-semibold alert-link">{{ $item['label'] }}</a>{{ $loop->last ? '.' : ',' }}
+                            @else
+                                <span class="fw-semibold">{{ $item['label'] }}</span>{{ $loop->last ? '.' : ',' }}
+                            @endcan
+                        @endforeach
+                        Angka target dan anggaran di bawah mungkin menampilkan periode lain.
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 
