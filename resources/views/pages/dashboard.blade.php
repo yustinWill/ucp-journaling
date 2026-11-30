@@ -21,6 +21,7 @@
                     </div>
                 </div>
             </div>
+            <div id="setup-notice">
             @if (count($missingSetup))
                 <div class="alert alert-warning d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
                     <i class="icon-base ti tabler-alert-triangle mt-1"></i>
@@ -37,11 +38,12 @@
                     </div>
                 </div>
             @endif
+            </div>
         </div>
     </div>
 
     <!-- Section 1: SO / SD / Ongkir / SI Cards -->
-    <div class="row g-4 mb-4">
+    <div class="row g-4 mb-4" id="sec-cards">
         <!-- Total SO -->
         <div class="col-lg-3 col-sm-6">
             <a href="{{ route('main_transaction.sales_order.index') }}" class="text-decoration-none">
@@ -153,6 +155,7 @@
     </div>
 
     <!-- Section 2: Daily Sales Bar Chart -->
+    <script type="application/json" id="daily-sales-data">{!! json_encode($dailySales, JSON_HEX_TAG) !!}</script>
     <div class="row mb-4">
         <div class="col-12">
             <div class="card">
@@ -219,7 +222,7 @@
     </div>
 
     <!-- Section 4: Target Keuntungan (Revenue Split) -->
-    <div class="row mb-4">
+    <div class="row mb-4" id="sec-target">
         <div class="col-12">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -377,6 +380,7 @@
     </div>
 
     <!-- Section 5: Pengeluaran vs Anggaran - Owner & Kingdom -->
+    <div id="sec-budget">
     @if($budgetOwner['data'] || $budgetKingdom['data'])
     <div class="row g-4 mb-4">
         <!-- Owner Budget -->
@@ -514,9 +518,10 @@
         @endif
     </div>
     @endif
+    </div>
 
     <!-- Section 6: Warehouse Stock -->
-    <div class="row mb-4">
+    <div class="row mb-4" id="sec-warehouse">
         <div class="col-12">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -565,47 +570,79 @@
 $(function() {
     var baseUrl = '{{ route("dashboard.index") }}';
 
-    // Helper: build URL preserving all current filter params
-    function buildDashboardUrl(overrides) {
-        var params = {
-            filter_month: '{{ $filterMonth }}',
-            revenue_split_id: '{{ $selectedCycleId }}',
-            budget_owner_id: '{{ $budgetOwner['selectedId'] }}',
-            budget_kingdom_id: '{{ $budgetKingdom['selectedId'] }}',
-            warehouse_id: '{{ $selectedWarehouseId }}',
-        };
-        Object.assign(params, overrides || {});
-        var query = Object.keys(params).map(function(k) {
-            return k + '=' + encodeURIComponent(params[k]);
-        }).join('&');
-        return baseUrl + '?' + query;
+    // Filters reload the dashboard in the background: fetch the same page, swap these sections,
+    // and keep the scroll position. Any failure falls back to a normal page load.
+    var liveSections = ['setup-notice', 'sec-cards', 'sec-target', 'sec-budget', 'sec-warehouse'];
+    var liveSelector = liveSections.map(function(id) { return '#' + id; }).join(',');
+    var filterSelects = {
+        revenue_split_id: '#revenue-split-select',
+        budget_owner_id: '#budget-owner-select',
+        budget_kingdom_id: '#budget-kingdom-select',
+        warehouse_id: '#warehouse-select',
+    };
+    var loadSeq = 0;
+
+    // Current filters read from the page (a select that is not shown is simply left out)
+    function currentParams(overrides) {
+        var params = { filter_month: $('#dashboard-filter-month').val() };
+        Object.keys(filterSelects).forEach(function(key) {
+            var value = $(filterSelects[key]).val();
+            if (value) params[key] = value;
+        });
+        return Object.assign(params, overrides || {});
+    }
+
+    function loadDashboard(params) {
+        var seq = ++loadSeq;
+        var url = baseUrl + '?' + $.param(params);
+        $(liveSelector).css({ opacity: 0.5, 'pointer-events': 'none' });
+
+        fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.text();
+            })
+            .then(function(html) {
+                if (seq !== loadSeq) return; // a newer choice is already loading
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var chartJson = doc.getElementById('daily-sales-data');
+                var fresh = liveSections.map(function(id) { return doc.getElementById(id); });
+                if (!chartJson || fresh.indexOf(null) !== -1) throw new Error('not the dashboard'); // e.g. a login page
+                liveSections.forEach(function(id, i) {
+                    document.getElementById(id).innerHTML = fresh[i].innerHTML;
+                });
+                setChartData(JSON.parse(chartJson.textContent));
+                history.replaceState(null, '', url);
+                $(liveSelector).css({ opacity: '', 'pointer-events': '' });
+            })
+            .catch(function() {
+                window.location.href = url;
+            });
     }
 
     // ---- Filter 1: Month picker — reset all other filters ----
     $('#dashboard-filter-month').on('change', function() {
-        window.location.href = baseUrl + '?filter_month=' + encodeURIComponent($(this).val());
+        loadDashboard({ filter_month: $(this).val() });
     });
 
-    // ---- Section Selects -> reload ----
-    $('#revenue-split-select').on('change', function() {
-        window.location.href = buildDashboardUrl({ revenue_split_id: $(this).val() });
-    });
-    $('#budget-owner-select').on('change', function() {
-        window.location.href = buildDashboardUrl({ budget_owner_id: $(this).val() });
-    });
-    $('#budget-kingdom-select').on('change', function() {
-        window.location.href = buildDashboardUrl({ budget_kingdom_id: $(this).val() });
-    });
-    $('#warehouse-select').on('change', function() {
-        window.location.href = buildDashboardUrl({ warehouse_id: $(this).val() });
+    // ---- Section selects (their HTML is swapped, so the handlers are delegated) ----
+    Object.keys(filterSelects).forEach(function(key) {
+        $(document).on('change', filterSelects[key], function() {
+            var overrides = {};
+            overrides[key] = $(this).val();
+            loadDashboard(currentParams(overrides));
+        });
     });
 
     // ---- Daily Sales Bar Chart ----
-    var dailySalesData = @json($dailySales);
-    var chartLabels = dailySalesData.map(d => d.label);
-    var chartQty = dailySalesData.map(d => d.qty);
-    var chartAmount = dailySalesData.map(d => d.amount);
-    var chartDates = dailySalesData.map(d => d.date);
+    var chartLabels, chartQty, chartAmount, chartDates;
+    function readChartData(rows) {
+        chartLabels = rows.map(d => d.label);
+        chartQty = rows.map(d => d.qty);
+        chartAmount = rows.map(d => d.amount);
+        chartDates = rows.map(d => d.date);
+    }
+    readChartData(JSON.parse(document.getElementById('daily-sales-data').textContent));
 
     var currentMode = 'qty';
 
@@ -664,6 +701,17 @@ $(function() {
 
     var chart = new ApexCharts(document.querySelector("#daily-sales-chart"), chartOptions);
     chart.render();
+
+    // New month chosen: refresh the bars in place, in the mode that is showing
+    function setChartData(rows) {
+        readChartData(rows);
+        chart.updateOptions({
+            xaxis: { categories: chartLabels },
+            series: [currentMode === 'qty'
+                ? { name: 'Qty Terjual', data: chartQty }
+                : { name: 'Total Penjualan', data: chartAmount }],
+        });
+    }
 
     $('#chart-mode-qty').on('click', function() {
         currentMode = 'qty';
