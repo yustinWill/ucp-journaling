@@ -144,7 +144,8 @@
                         }
                     },
                     columns: [{
-                            data: 'date'
+                            data: 'date',
+                            className: 'text-nowrap',
                         },
                         {
                             data: 'reference_no'
