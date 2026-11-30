@@ -141,6 +141,7 @@
                     columns: [
                         {
                             data: 'transaction_date',
+                            className: 'text-nowrap',
                             width: '110px',
                         },
                         {
