@@ -15,22 +15,22 @@
             </div>
 
             <div class="form-check form-switch mb-3">
-                <input class="form-check-input" type="checkbox" id="full-month-toggle">
+                <input class="form-check-input" type="checkbox" id="full-month-toggle" checked>
                 <label class="form-check-label" for="full-month-toggle">Satu bulan penuh</label>
             </div>
 
             <div class="row g-3 mb-4">
-                <div class="col-md-4 d-none" id="period-month-col">
+                <div class="col-md-4" id="period-month-col">
                     <label class="form-label">Bulan Periode <span style="color: red;">*</span></label>
                     <input type="month" class="form-control" id="period_month" placeholder="yyyy-mm">
                     <small class="text-muted" id="period-month-hint"></small>
                 </div>
-                <div class="col-md-4 period-date-col">
+                <div class="col-md-4 period-date-col d-none">
                     <label class="form-label">Tanggal Mulai Periode <span style="color: red;">*</span></label>
                     <input type="text" class="form-control global-single-date-picker" id="period_start_date"
                            name="period_start_date" placeholder="yyyy-mm-dd" required>
                 </div>
-                <div class="col-md-4 period-date-col">
+                <div class="col-md-4 period-date-col d-none">
                     <label class="form-label">Tanggal Akhir Periode <span style="color: red;">*</span></label>
                     <input type="text" class="form-control global-single-date-picker" id="period_end_date"
                            name="period_end_date" placeholder="yyyy-mm-dd" required>
