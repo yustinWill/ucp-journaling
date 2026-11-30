@@ -14,13 +14,23 @@
                 <hr class="mx-n6">
             </div>
 
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="full-month-toggle">
+                <label class="form-check-label" for="full-month-toggle">Satu bulan penuh</label>
+            </div>
+
             <div class="row g-3 mb-4">
-                <div class="col-md-4">
+                <div class="col-md-4 d-none" id="period-month-col">
+                    <label class="form-label">Bulan Periode <span style="color: red;">*</span></label>
+                    <input type="month" class="form-control" id="period_month" placeholder="yyyy-mm">
+                    <small class="text-muted" id="period-month-hint"></small>
+                </div>
+                <div class="col-md-4 period-date-col">
                     <label class="form-label">Tanggal Mulai Periode <span style="color: red;">*</span></label>
                     <input type="text" class="form-control global-single-date-picker" id="period_start_date"
                            name="period_start_date" placeholder="yyyy-mm-dd" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-4 period-date-col">
                     <label class="form-label">Tanggal Akhir Periode <span style="color: red;">*</span></label>
                     <input type="text" class="form-control global-single-date-picker" id="period_end_date"
                            name="period_end_date" placeholder="yyyy-mm-dd" required>
@@ -252,6 +262,33 @@
                 return `${year}-${month}-${day}`;
             }
 
+            // "Satu bulan penuh": pick a month and its first and last day fill the two date fields,
+            // which are what gets saved, so the toggle changes only how the dates are entered.
+            function applyFullMonth() {
+                const month = $('#period_month').val();
+                if (!/^\d{4}-\d{2}$/.test(month)) {
+                    $('#period-month-hint').text('');
+                    return;
+                }
+                const [year, monthNumber] = month.split('-').map(Number);
+                const start = `${month}-01`;
+                const end = `${month}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}`;
+                document.getElementById('period_start_date')._flatpickr.setDate(start, true);
+                document.getElementById('period_end_date')._flatpickr.setDate(end, true);
+                $('#period-month-hint').text(`${start.split('-').reverse().join('/')} s/d ${end.split('-').reverse().join('/')}`);
+            }
+
+            $('#full-month-toggle').on('change', function() {
+                $('#period-month-col').toggleClass('d-none', !this.checked);
+                $('.period-date-col').toggleClass('d-none', this.checked);
+                if (this.checked) {
+                    const start = $('#period_start_date').val();
+                    if (/^\d{4}-\d{2}/.test(start)) $('#period_month').val(start.slice(0, 7));
+                    applyFullMonth();
+                }
+            });
+            $('#period_month').on('input change', applyFullMonth);
+
             // Form validation and submission
             $('#budged-form').on('submit', async function(e) {
                 e.preventDefault();
@@ -265,7 +302,7 @@
                     Swal.fire({
                         icon: 'error',
                         title: 'Gagal!',
-                        text: 'Silakan isi tanggal periode dengan benar (format: yyyy-mm-dd)',
+                        text: $('#full-month-toggle').is(':checked') ? 'Silakan pilih bulan periode' : 'Silakan isi tanggal periode dengan benar (format: yyyy-mm-dd)',
                         confirmButtonText: 'OK',
                         customClass: {
                             confirmButton: 'btn btn-primary'
