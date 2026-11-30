@@ -21,6 +21,15 @@ class UpdateBudgedAction
                 $this->updateEndDate($budgedService, $periodId, $periodEndDate);
             }
 
+            // After the type and end date are applied: a new type or a later end date may run into another period (the transaction rolls back)
+            $period = $budgedService->findPeriodById($periodId);
+            $budgedService->assertNoPeriodOverlap(
+                $type,
+                substr((string) $period->period_start_date, 0, 10),
+                substr((string) $period->period_end_date, 0, 10),
+                $periodId
+            );
+
             $updatedCount = 0;
             $createdCount = 0;
 

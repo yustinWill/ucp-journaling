@@ -92,6 +92,48 @@ class BudgetPeriodEditTest extends TestCase
         $this->save(['period_end_date' => '2026-11-17'])->assertOk();
     }
 
+    private function create(array $input)
+    {
+        return $this->postJson(route('master_data.budged.save'), $input + [
+            'period_start_date' => '2026-12-01',
+            'period_end_date' => '2026-12-31',
+            'type' => 'kingdom',
+            'budgets' => [['f_budget_category_id' => 5, 'budged_limit_value' => 1000000]],
+        ]);
+    }
+
+    public function test_a_new_period_cannot_overlap_one_of_the_same_type(): void
+    {
+        // Period 12 is kingdom 01-30 Nov: same dates, a partial overlap and a containing range are all refused.
+        $message = $this->create(['period_start_date' => '2026-11-01', 'period_end_date' => '2026-11-30'])->assertStatus(400)->json('message');
+        $this->assertStringContainsString('tumpang tindih', $message);
+        $this->assertStringContainsString('01/11/2026 - 30/11/2026', $message);
+        $this->create(['period_start_date' => '2026-11-30', 'period_end_date' => '2026-12-31'])->assertStatus(400);
+        $this->create(['period_start_date' => '2026-10-01', 'period_end_date' => '2026-12-31'])->assertStatus(400);
+        $this->assertSame(1, DB::table('m_budget_periods')->count());
+
+        // The next month, and the same dates for the other type, are fine.
+        $this->create([])->assertOk();
+        $this->create(['period_start_date' => '2026-11-01', 'period_end_date' => '2026-11-30', 'type' => 'owner'])->assertOk();
+        $this->assertSame(3, DB::table('m_budget_periods')->count());
+    }
+
+    public function test_an_edit_cannot_stretch_or_retype_a_period_into_another(): void
+    {
+        DB::table('m_budget_periods')->insert(['id' => 13, 'period_start_date' => '2026-12-01', 'period_end_date' => '2026-12-31', 'type' => 'kingdom']);
+        DB::table('m_budget_periods')->insert(['id' => 14, 'period_start_date' => '2026-11-01', 'period_end_date' => '2026-11-30', 'type' => 'owner']);
+
+        $this->assertStringContainsString('tumpang tindih', $this->save(['period_end_date' => '2026-12-15'])->assertStatus(400)->json('message'));
+        $this->assertSame('2026-11-30', substr(DB::table('m_budget_periods')->where('id', 12)->value('period_end_date'), 0, 10));
+
+        // Turning kingdom 12 into owner would sit on top of owner 14.
+        $this->save(['type' => 'owner'])->assertStatus(400);
+        $this->assertSame('kingdom', DB::table('m_budget_periods')->where('id', 12)->value('type'));
+
+        // Saving a period unchanged (it overlaps only itself) still works.
+        $this->save([])->assertOk();
+    }
+
     public function test_a_limit_change_keeps_what_was_used_and_a_new_category_row_saves(): void
     {
         $this->postJson(route('master_data.budged.update-period-budgets'), [
