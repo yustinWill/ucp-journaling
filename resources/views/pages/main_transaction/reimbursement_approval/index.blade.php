@@ -296,6 +296,7 @@
                 columns: [
                     {
                         data: 'transaction_code',
+                        className: 'text-nowrap',
                         render: function(data, type, row) {
                             if (!data) return '-';
                             if (canRead) {

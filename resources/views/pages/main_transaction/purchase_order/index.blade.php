@@ -146,6 +146,7 @@
                         },
                         {
                             data: 'transaction_code',
+                            className: 'text-nowrap',
                             width: '140px',
                             responsivePriority: 1,
                             render: function(data, type, row) {
