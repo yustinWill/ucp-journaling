@@ -4,6 +4,7 @@ namespace App\Domains\Budged\Services;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BudgedService
 {
@@ -23,6 +24,30 @@ class BudgedService
             'created_by' => Auth::id(),
             'created_at' => now(),
         ]);
+    }
+
+    /**
+     * A type (owner/kingdom) may have only one budget period on any given day: the dashboard and
+     * the expense form pick the period that covers a date, so two of them split the spending.
+     * ponytail: read-then-insert, so two saves at the same instant could both pass; add a lock if that ever happens.
+     */
+    public function assertNoPeriodOverlap(string $type, string $startDate, string $endDate, ?int $excludePeriodId = null): void
+    {
+        $overlap = DB::table($this->period_table)
+            ->where('type', $type)
+            ->where('period_start_date', '<=', $endDate)
+            ->where('period_end_date', '>=', $startDate)
+            ->when($excludePeriodId, fn ($q) => $q->where('id', '!=', $excludePeriodId))
+            ->orderBy('period_start_date')
+            ->first();
+
+        if ($overlap) {
+            throw ValidationException::withMessages([
+                'period_start_date' => 'Periode '.ucfirst($type).' tumpang tindih dengan periode yang sudah ada ('
+                    .date('d/m/Y', strtotime($overlap->period_start_date)).' - '.date('d/m/Y', strtotime($overlap->period_end_date))
+                    .'). Ubah tanggalnya atau edit periode tersebut.',
+            ]);
+        }
     }
 
     public function findPeriodById($periodId)

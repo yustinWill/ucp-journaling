@@ -17,6 +17,8 @@ class CreateBudgedAction
             $type = $data['type'] ?? 'kingdom';
             $budgets = $data['budgets'];
 
+            $budgedService->assertNoPeriodOverlap($type, $periodStartDate, $periodEndDate);
+
             // Step 1: Create the period first
             $periodId = $budgedService->createPeriod([
                 'period_start_date' => $periodStartDate,
